@@ -1,418 +1,224 @@
----
+# ✈️ Travel Sphere — Full Stack Travel Platform (AWS)
 
-# ✈️ **Travel Sphere – Full Stack Travel Platform**
+> **Web + Android 통합 여행 플랫폼 · AWS EC2/RDS 배포 버전**
+> 개인 프로젝트 · 2025년 · 2학년 2학기
 
-<p align="center">
-  <b>여행 계획 · 실시간 채팅 · 후기 공유 · Web & Android 통합 여행 플랫폼</b><br>
-  함께 여행을 계획하고, 소통하고, 추억을 저장하세요.
-</p>
+> 💻 로컬 개발 버전: [travel-platform](https://github.com/hyeonu8745/travel-platform)
 
 ---
 
-# 🏷️ **Tech Badges**
+## 📌 프로젝트 소개
 
-<p align="center">
+[travel-platform](https://github.com/hyeonu8745/travel-platform)의 **AWS 클라우드 배포 버전**이다.
 
-<!-- Backend -->
-
-<img src="https://img.shields.io/badge/Node.js-16+-green?logo=node.js"/>
-<img src="https://img.shields.io/badge/Express.js-Backend-black?logo=express"/>
-
-<!-- Frontend -->
-
-<img src="https://img.shields.io/badge/React-Vite-61dafb?logo=react"/>
-<img src="https://img.shields.io/badge/ContextAPI-State%20Management-blue"/>
-
-<!-- Mobile -->
-
-<img src="https://img.shields.io/badge/java-Android-orange?logo=Java"/>
-<img src="https://img.shields.io/badge/Retrofit-Networking-blue"/>
-
-<!-- Database -->
-
-<img src="https://img.shields.io/badge/MySQL-Database-4479A1?logo=mysql"/>
-
-<!-- Real-time -->
-
-<img src="https://img.shields.io/badge/Socket.IO-Real%20Time-black?logo=socket.io"/>
-
-</p>
+로컬 개발 환경에서 완성한 Node.js 백엔드와 React 웹을 **AWS EC2 + RDS(MySQL) + Nginx + PM2** 구성으로 직접 배포하였다. Android 앱은 로컬 버전과 동일하며, Retrofit base URL만 EC2 엔드포인트로 변경하여 연동한다.
 
 ---
 
-# ⚡ **Features**
+## 🛠 Tech Stack
 
-| 기능                      | 설명                            |
-| ----------------------- | ----------------------------- |
-| 🗺️ **스마트 여행 플래너**      | Google Maps 기반 경로/일정 시각화      |
-| 💬 **실시간 그룹 채팅**        | Socket.IO 기반 안정적인 실시간 소통      |
-| 📸 **여행 커뮤니티**          | 후기 업로드 + 게시글 + 이미지 저장         |
-| 🔑 **통합 인증**            | JWT 기반 로그인 및 토큰 관리            |
-| 📱 **Web + Android 통합** | 계정/데이터 연동 및 Cross-platform 환경 |
+### Backend
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=node.js&logoColor=white)
+![Express](https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white)
+![Socket.IO](https://img.shields.io/badge/Socket.IO-010101?style=flat-square&logo=socket.io&logoColor=white)
+![Sequelize](https://img.shields.io/badge/Sequelize-52B0E7?style=flat-square&logo=sequelize&logoColor=white)
+![JWT](https://img.shields.io/badge/JWT-000000?style=flat-square&logo=json-web-tokens&logoColor=white)
+
+### Frontend
+![React](https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
+
+### Database & Infra
+![AWS EC2](https://img.shields.io/badge/AWS_EC2-FF9900?style=flat-square&logo=amazon-aws&logoColor=white)
+![AWS RDS](https://img.shields.io/badge/AWS_RDS-527FFF?style=flat-square&logo=amazon-rds&logoColor=white)
+![Nginx](https://img.shields.io/badge/Nginx-009639?style=flat-square&logo=nginx&logoColor=white)
+![PM2](https://img.shields.io/badge/PM2-2B037A?style=flat-square&logo=pm2&logoColor=white)
 
 ---
 
-# 🏗️ **System Architecture**
+## 🏗️ AWS 배포 아키텍처
 
 ```
-                      ┌───────────────────────────┐
-                      │         Frontend          │
-                      │ React + Vite              │
-                      └───────────────┬───────────┘
-                                      │ REST / WS
-                      ┌───────────────▼───────────┐
-                      │         Backend API        │
-                      │ Node.js + Express +        │
-                      │ Socket.IO + Sequelize ORM  │
-                      └───────────────┬───────────┘
-                                      │
-                          ┌───────────▼───────────┐
-                          │        MySQL DB        │
-                          └────────────────────────┘
-
-                                      ▲
-                                      │ Retrofit
-                      ┌───────────────┴────────────┐
-                      │     Android App (Kotlin)    │
-                      │ MVVM + LiveData + Maps SDK  │
-                      └──────────────────────────────┘
+사용자 / Android 앱
+  ↓ HTTPS
+┌──────────────────────────────────┐
+│         Vercel (Frontend)        │
+│         React Web Build          │
+└──────────────┬───────────────────┘
+               │ REST API / WebSocket
+               ↓
+┌──────────────────────────────────┐
+│        AWS EC2 (t3.small)        │
+│  ┌────────────────────────────┐  │
+│  │   Nginx (포트 80 / 443)    │  │
+│  │   Reverse Proxy + SSL      │  │
+│  └──────────────┬─────────────┘  │
+│                 ↓                │
+│  ┌──────────────────────────┐    │
+│  │  PM2 (클러스터 모드)      │    │
+│  └──────────┬───────────────┘    │
+│             ↓                    │
+│  ┌──────────────────────────┐    │
+│  │  Node.js + Express       │    │
+│  │  + Socket.IO (:3000)     │    │
+│  └──────────────────────────┘    │
+└──────────────┬───────────────────┘
+               ↓ Private 통신
+┌──────────────────────────────────┐
+│   AWS RDS (MySQL 8.0)            │
+│   EC2 보안 그룹만 인바운드 허용   │
+└──────────────────────────────────┘
 ```
+
+### 로컬 버전과의 차이점
+
+| 항목 | 로컬 버전 | AWS 버전 (이 레포) |
+| --- | --- | --- |
+| Backend | localhost:3000 | AWS EC2 (Nginx + PM2) |
+| Database | localhost MySQL | AWS RDS (MySQL 8.0) |
+| Frontend | localhost:5173 | Vercel |
+| Android | Retrofit → localhost | Retrofit → EC2 엔드포인트 (URL만 변경) |
+| SSL | 없음 | Let's Encrypt (HTTPS) |
 
 ---
 
-# 📊 **ERD (Entity Relationship Diagram)**
+## ⚙️ AWS 배포 구성 상세
 
-*아래 ERD는 제공해주신 DB 다이어그램을 그대로 텍스트 구조로 재구성한 버전입니다.*
+| 항목 | 내용 |
+| --- | --- |
+| **EC2 인스턴스** | t3.small (2GB RAM) |
+| **RDS** | MySQL 8.0 (단일 AZ) |
+| **Nginx** | 리버스 프록시 (80/443 → Node.js 3000) |
+| **PM2** | 클러스터 모드 (CPU 코어 수만큼 프로세스) |
+| **SSL** | Let's Encrypt + Certbot (HTTPS) |
+| **Frontend** | Vercel 자동 배포 (GitHub 연동) |
 
-```
-┌──────────────────────────┐
-│          user            │
-├──────────────────────────┤
-│ user_id (PK)             │
-│ username VARCHAR(255)    │
-│ password VARCHAR(255)    │
-│ nickname VARCHAR(255)    │
-│ email VARCHAR(255)       │
-│ role ENUM(...)           │
-│ status ENUM(...)         │
-│ created_at DATETIME      │
-└─────────────┬────────────┘
-              │ 1:N
-              │
-              ▼
-┌──────────────────────────┐
-│          trips           │
-├──────────────────────────┤
-│ trip_id (PK)             │
-│ user_id (FK → user)      │
-│ title VARCHAR(255)       │
-│ view_count INT           │
-│ start_date DATE          │
-│ end_date DATE            │
-│ created_at DATETIME      │
-│ updated_at DATETIME      │
-│ image_url VARCHAR(255)   │
-└─────────────┬────────────┘
-              │ 1:N
-              │
-              ▼
-┌──────────────────────────┐
-│        trip_days         │
-├──────────────────────────┤
-│ day_id (PK)              │
-│ day_index INT            │
-│ trip_date DATE           │
-│ trip_id (FK → trips)     │
-└─────────────┬────────────┘
-              │ 1:N
-              │
-              ▼
-┌──────────────────────────┐
-│        day_stops         │
-├──────────────────────────┤
-│ stop_id (PK)             │
-│ day_id (FK → trip_days)  │
-│ location_name VARCHAR     │
-│ latitude DECIMAL(10,8)   │
-│ longitude DECIMAL(11,8)  │
-│ memo TEXT                │
-└──────────────────────────┘
+---
 
+## 🔧 배포 중 해결한 주요 이슈
 
-─────────────────────────────────────────────────────────
-   게시판 / 게시글 / 댓글
-─────────────────────────────────────────────────────────
+| 이슈 | 원인 | 해결 방법 |
+| --- | --- | --- |
+| EC2 메모리 부족 | t2.micro (1GB) 한계 | **t3.small (2GB)로 업그레이드** |
+| RDS 연결 거부 | 보안 그룹 인바운드 미설정 | EC2 보안 그룹 ID 기준 인바운드 허용 추가 |
+| Node.js 프로세스 종료 | 미처리 예외 발생 시 다운 | **PM2 auto-restart + 클러스터 모드** 적용 |
+| CORS 오류 | 배포 도메인 변경 후 설정 누락 | Nginx에서 `Access-Control-Allow-Origin` 헤더 추가 |
+| Socket.IO 연결 끊김 | Nginx WebSocket 프록시 설정 누락 | `Upgrade`, `Connection` 헤더 프록시 설정 추가 |
 
-┌──────────────────────────┐
-│          board           │
-├──────────────────────────┤
-│ board_id (PK)            │
-│ board_name VARCHAR(255)  │
-└─────────────┬────────────┘
-              │ 1:N
-              │
-              ▼
-┌──────────────────────────┐
-│           post           │
-├──────────────────────────┤
-│ post_id (PK)             │
-│ title VARCHAR(255)       │
-│ content LONGTEXT         │
-│ image_url VARCHAR(255)   │
-│ view_count INT           │
-│ created_at DATETIME      │
-│ user_id (FK → user)      │
-│ board_id (FK → board)    │
-└─────────────┬────────────┘
-              │ 1:N
-              │
-              ▼
-┌──────────────────────────┐
-│         comment          │
-├──────────────────────────┤
-│ comment_id (PK)          │
-│ content TEXT             │
-│ created_at DATETIME      │
-│ user_id (FK → user)      │
-│ post_id (FK → post)      │
-└──────────────────────────┘
+---
 
+## 📄 Nginx 설정 핵심
 
-─────────────────────────────────────────────────────────
-   채팅 시스템 (Chatroom / Message / Members)
-─────────────────────────────────────────────────────────
+```nginx
+server {
+    listen 80;
+    server_name your-domain.com;
 
-┌──────────────────────────┐
-│         chatroom         │
-├──────────────────────────┤
-│ room_id (PK)             │
-│ room_name VARCHAR(255)   │
-│ creator_id (FK → user)   │
-│ created_at DATETIME      │
-└─────────────┬────────────┘
-              │ 1:N
-              │
-              ▼
-┌──────────────────────────┐
-│       chatroommember     │
-├──────────────────────────┤
-│ room_id (FK → chatroom)  │
-│ user_id (FK → user)      │
-└─────────────┬────────────┘
-              │ 1:N
-              │
-              ▼
-┌──────────────────────────┐
-│         message          │
-├──────────────────────────┤
-│ message_id (PK)          │
-│ content TEXT             │
-│ created_at DATETIME      │
-│ room_id (FK → chatroom)  │
-│ user_id (FK → user)      │
-└──────────────────────────┘
+    location / {
+        proxy_pass http://localhost:3000;
+        proxy_http_version 1.1;
+
+        # WebSocket (Socket.IO) 지원
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+
+        proxy_set_header Host $host;
+        proxy_cache_bypass $http_upgrade;
+    }
+}
 ```
 
 ---
-# 📁 **Project Structure**
+
+## 🚀 배포 방법 (EC2 기준)
+
+### 1. EC2 초기 세팅
+
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y nodejs npm nginx certbot
+npm install -g pm2
+```
+
+### 2. 레포 클론 및 의존성 설치
+
+```bash
+git clone https://github.com/hyeonu8745/travel-platform-aws.git
+cd travel-platform-aws/backend
+npm install
+cp .env.example .env   # RDS 접속 정보, JWT_SECRET 입력
+```
+
+### 3. PM2로 서버 실행
+
+```bash
+pm2 start app.js --name travel-api -i max   # 클러스터 모드
+pm2 save
+pm2 startup   # EC2 재시작 시 자동 실행
+```
+
+### 4. Nginx 설정 적용
+
+```bash
+sudo cp nginx.conf /etc/nginx/sites-available/travel
+sudo ln -s /etc/nginx/sites-available/travel /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+### 5. SSL 인증서 발급
+
+```bash
+sudo certbot --nginx -d your-domain.com
+```
+
+---
+
+## 📁 프로젝트 구조
 
 ```
-travel-app-project/
+travel-platform-aws/
+├── frontend/              # React Web (Vercel 배포)
+│   └── src/
+│       ├── pages/
+│       ├── components/
+│       ├── context/
+│       └── hooks/
 │
-├── frontend/      # React Web Client
-├── backend/       # Node.js Server (REST + Socket.IO)
-├── app/           # Android Native Kotlin App
-└── README.md
-```
+├── backend/               # Node.js API (EC2 배포)
+│   └── src/
+│       ├── controllers/
+│       ├── services/
+│       ├── repositories/
+│       └── config/
+│
+├── travel_db.sql          # 테이블 DDL
+└── travel_db_dump.sql     # 전체 데이터 덤프
 
-### Backend
-
-```
-backend/
-├── src/
-│   ├── controllers/
-│   ├── services/
-│   ├── repositories/
-│   └── config/
-├── uploads/
-└── app.js
-```
-
-### Frontend
-
-```
-frontend/
-├── src/
-│   ├── pages/
-│   ├── components/
-│   ├── context/
-│   └── hooks/
-└── App.jsx
+※ Android 앱은 travel-platform 레포 그대로 사용.
+   Retrofit base URL만 EC2 엔드포인트로 변경하면 연동 완료.
 ```
 
 ---
 
-# 🚀 **Getting Started**
+## 🔐 보안 설정
 
-## ✔ Backend 설정
-
-```bash
-cd backend
-npm install
-cp .env.example .env
-npm run dev
-```
-
-## ✔ Frontend 설정
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-## ✔ Android 앱 실행
-
-1. Android Studio에서 `/app` 폴더 열기
-2. `local.properties` 추가
-
-```
-GOOGLE_API_KEY=AIzaSy...
-```
-
-3. Sync → Run ▶
+- RDS: EC2 보안 그룹 ID만 인바운드 허용 (퍼블릭 접근 차단)
+- `.env` 파일: EC2 내부에만 존재, Git 미포함
+- HTTPS: Let's Encrypt 인증서 90일 자동 갱신
+- JWT Secret: 환경변수로만 관리
 
 ---
 
-# 📡 API Reference
+## 💡 클라우드 배포를 통해 배운 점
 
-## 인증
-
-```
-POST /auth/register
-POST /auth/login
-GET  /auth/me
-```
-
-## 여행
-
-```
-GET /trips
-POST /trips
-GET /trips/:id
-PUT /trips/:id
-DELETE /trips/:id
-```
-
-## 게시글
-
-```
-GET  /posts
-POST /posts  (multipart)
-```
-
-## Socket.IO
-
-```
-joinRoom
-sendMessage
-receiveMessage
-leaveRoom
-```*
+- **인스턴스 타입 선정**: 단순히 저렴한 것보다 워크로드에 맞는 스펙 선택의 중요성 (t2.micro → t3.small)
+- **RDS 보안 그룹**: DB를 퍼블릭으로 열지 않고 EC2 내부 통신만 허용하는 네트워크 설계
+- **Nginx 리버스 프록시**: 포트 포워딩, CORS, WebSocket 프록시 헤더 설정
+- **PM2 운영**: 클러스터 모드, 자동 재시작, 로그 관리로 무중단 서비스 운영
+- **Socket.IO + Nginx**: WebSocket 프록시를 위한 `Upgrade`/`Connection` 헤더 설정의 중요성
+- **클라우드 vs 온프레미스**: 이 경험을 바탕으로 졸업 프로젝트에서는 의도적으로 온프레미스 환경을 선택해 자원 최적화를 직접 경험
 
 ---
 
-# 🎯 코드 컨벤션
-
-### Git commit 규칙 (Angular Style)
-
-```
-feat: 기능 추가
-fix: 버그 수정
-docs: 문서
-style: 코드 포맷
-refactor: 리팩토링
-test: 테스트 코드
-chore: 빌드/설정
-```
-
-### Backend 스타일
-
-* Controller는 비즈니스 로직 금지
-* Service는 단일 책임 원칙
-* Repository는 DB만 담당
-
-### Frontend 스타일
-
-* 상태는 Context 또는 Hook으로 관리
-* Side Effect는 useEffect 최소화
-* Components는 UI만 처리
-
-### Android 스타일
-
-* MVVM 준수
-* Repository → ViewModel → UI 단방향 구조
-* Coroutine / Flow 사용
-
----
-
-# 🛡️ 보안 가이드
-
-✔ Google API Key는 반드시 gitignore
-✔ JWT Secret은 .env ONLY
-✔ HTTPS 사용 권장
-✔ 파일 업로드 시 MIME type 검증
-✔ SQL Injection 대비 Sequelize Param Binding
-
----
-
-# 📦 배포 전략
-
-### Backend
-
-* AWS EC2 / Nginx / PM2
-* Docker 지원 가능
-
-### Frontend
-
-* Vercel or Netlify 배포 가능
-
-### Database
-
-* RDS(MySQL)
-
-### Android
-
-* Play Store 릴리스 시 App Signing / ProGuard 적용
-
-원하면 → **전체 CI/CD (GitHub Actions) 구성도 만들어드림**
-
----
-
-# ❓ FAQ
-
-### ❔ Google Maps가 화면에 안 나와요
-
-→ API Key 권한에서 “Maps SDK for Android / Web” 둘 다 활성화 필요
-
-### ❔ 이미지 업로드가 실패해요
-
-→ backend/uploads 폴더 권한 확인
-
-### ❔ 로그인 유지가 안 돼요
-
-→ JWT 토큰을 로컬 스토리지에 저장했는지 확인
-
----
-
-# 📬 Contact
-
-**개발 | Hyeonu**
-📧 Email: jihyeonu910@gmail.com
-🔗 GitHub: [https://github.com/hyeonu8745]
-
----
-
-# 📝 License
-
-This project is under the **MIT License**.
+> 📧 jihyeonu910@gmail.com · 🔗 [github.com/hyeonu8745](https://github.com/hyeonu8745)
