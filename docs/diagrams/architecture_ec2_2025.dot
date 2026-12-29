@@ -1,0 +1,17 @@
+digraph G {
+  graph [rankdir=LR, fontname="Pretendard", bgcolor="white", nodesep=0.3, ranksep=0.8, pad=0.35, newrank=true, compound=true];
+  node [fontname="Pretendard", fontsize=14, shape=box, style="rounded,filled", fillcolor="#ffffff", color="#94a3b8", penwidth=1.3, margin="0.2,0.12", fontcolor="#0f172a"];
+  edge [fontname="Pretendard", fontsize=12, color="#64748b", fontcolor="#475569", arrowsize=0.75, penwidth=1.2];
+  user [label="브라우저", fillcolor="#f1f5f9"];
+  gmap [label="Google Maps API", fillcolor="#f1f5f9"];
+  subgraph cluster_ec2 {
+    label="AWS EC2 1대 (Amazon Linux 2023)"; labeljust=l; fontsize=14; fontcolor="#475569"; color="#fb923c"; style="rounded"; bgcolor="#fff7ed"; margin=18;
+    nginx [label="Nginx :80\nReact 빌드 결과", fillcolor="#dcfce7", color="#4ade80"];
+    node1 [label="Node.js :3000 (PM2, 프로세스 1개)\nExpress API + Socket.IO", fillcolor="#dbeafe", color="#2563eb", penwidth=2];
+    mysql [label="MySQL\n같은 서버에 설치", fillcolor="#fef9c3", color="#facc15"];
+  }
+  user -> nginx [label="화면 (http, IP 주소)"];
+  user -> node1 [label="API, 채팅\n(3000번 포트로 직접)"];
+  user -> gmap [label="지도", style=dashed];
+  node1 -> mysql [label="127.0.0.1"];
+}

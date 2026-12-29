@@ -1,224 +1,106 @@
-# ✈️ Travel Sphere — Full Stack Travel Platform (AWS)
+# travel-platform-aws: Travel Sphere 배포 기록과 Docker 구성
 
-> **Web + Android 통합 여행 플랫폼 · AWS EC2/RDS 배포 버전**
-> 개인 프로젝트 · 2025년 · 2학년 2학기
+> 여행 계획·채팅 서비스를 2025년에 AWS EC2에 직접 배포한 기록과, 같은 서비스를 명령 하나로 다시 띄우는 Docker Compose 구성입니다.
 
-> 💻 로컬 개발 버전: [travel-platform](https://github.com/hyeonu8745/travel-platform)
+![CI](https://github.com/hyeonu8745/travel-platform-aws/actions/workflows/ci.yml/badge.svg)
 
----
+프로젝트 소개: [Travel_Sphere](https://github.com/hyeonu8745/Travel_Sphere) · 전체 코드와 Android 앱: [travel-platform](https://github.com/hyeonu8745/travel-platform)
 
-## 📌 프로젝트 소개
+## 두 번의 배포
 
-[travel-platform](https://github.com/hyeonu8745/travel-platform)의 **AWS 클라우드 배포 버전**이다.
+| | 2025.12 AWS EC2 | 2026.12 Docker Compose |
+|---|---|---|
+| 설치 | 서버에 접속해 하나씩 설치 | `docker compose up` |
+| 화면 | Nginx | Nginx |
+| API, 채팅 | PM2, 브라우저가 3000번 포트로 직접 접속 | Nginx를 거쳐서만 접속 |
+| DB | 같은 서버에 설치한 MySQL | MySQL 8.4 컨테이너, 내부망에서만 접속 |
+| 밖으로 여는 웹 서비스 포트 | 80, 3000 | 80 |
+| 꺼졌을 때 | PM2가 다시 켬 | Docker가 다시 켬 |
+| 배포 확인 | 직접 눈으로 | GitHub Actions에서 자동으로 |
+| 상태 | 무료 기간이 끝나 내림 | 언제든 다시 실행 가능 |
 
-로컬 개발 환경에서 완성한 Node.js 백엔드와 React 웹을 **AWS EC2 + RDS(MySQL) + Nginx + PM2** 구성으로 직접 배포하였다. Android 앱은 로컬 버전과 동일하며, Retrofit base URL만 EC2 엔드포인트로 변경하여 연동한다.
+## 2025.12: AWS EC2에 직접 배포
 
----
+![EC2 배포 구성](docs/images/architecture_ec2_2025.png)
 
-## 🛠 Tech Stack
+![EC2에서 PM2로 실행한 화면](docs/images/ec2-pm2.png)
 
-### Backend
-![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=node.js&logoColor=white)
-![Express](https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white)
-![Socket.IO](https://img.shields.io/badge/Socket.IO-010101?style=flat-square&logo=socket.io&logoColor=white)
-![Sequelize](https://img.shields.io/badge/Sequelize-52B0E7?style=flat-square&logo=sequelize&logoColor=white)
-![JWT](https://img.shields.io/badge/JWT-000000?style=flat-square&logo=json-web-tokens&logoColor=white)
+배포하면서 겪은 문제입니다.
 
-### Frontend
-![React](https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
-![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
+- **한글이 `???`로 표시:** 테이블의 문자셋을 `utf8mb4`로 바꿔 해결했습니다.
+- **화면 파일 복사 실패:** Nginx가 읽을 폴더가 없어서, 폴더를 만들고 권한을 준 뒤 다시 복사했습니다. 이때 권한을 `777`로 열었는데, `755`면 충분합니다.
+- **브라우저에서 API 접속:** 허용 주소(CORS)를 모두 열어 해결했습니다. 지금은 Nginx가 같은 주소로 넘겨 주므로 열 필요가 없습니다.
 
-### Database & Infra
-![AWS EC2](https://img.shields.io/badge/AWS_EC2-FF9900?style=flat-square&logo=amazon-aws&logoColor=white)
-![AWS RDS](https://img.shields.io/badge/AWS_RDS-527FFF?style=flat-square&logo=amazon-rds&logoColor=white)
-![Nginx](https://img.shields.io/badge/Nginx-009639?style=flat-square&logo=nginx&logoColor=white)
-![PM2](https://img.shields.io/badge/PM2-2B037A?style=flat-square&logo=pm2&logoColor=white)
+## 2026.12: Docker Compose
 
----
+![Docker Compose 구성](docs/images/architecture.png)
 
-## 🏗️ AWS 배포 아키텍처
+- **켜지는 순서:** MySQL이 준비되면 API가, API가 DB에 연결되면 Nginx가 켜집니다.
+- **권한:** API는 root가 아닌 사용자로 실행하고, 업로드 폴더에만 쓸 수 있습니다.
+- **데이터:** DB와 사진은 볼륨에 있어서 컨테이너를 다시 만들어도 남습니다.
+- **로그:** 컨테이너마다 10MB 파일 3개까지만 남겨 디스크가 차지 않게 합니다.
+
+| 파일 | 내용 |
+|---|---|
+| [docker-compose.yml](docker-compose.yml) | 서비스 3개, 헬스 체크, 볼륨 |
+| [frontend/nginx.conf](frontend/nginx.conf) | 화면, API와 채팅(WebSocket) 프록시, 업로드 제한, 캐시 |
+| [scripts/smoke-test.sh](scripts/smoke-test.sh) | 배포 뒤 자동 확인 |
+| [.github/workflows/ci.yml](.github/workflows/ci.yml) | 통합 테스트, 빌드, 배포 확인 |
+
+## 배포 확인 결과
+
+GitHub Actions가 코드를 올릴 때마다 실행합니다.
 
 ```
-사용자 / Android 앱
-  ↓ HTTPS
-┌──────────────────────────────────┐
-│         Vercel (Frontend)        │
-│         React Web Build          │
-└──────────────┬───────────────────┘
-               │ REST API / WebSocket
-               ↓
-┌──────────────────────────────────┐
-│        AWS EC2 (t3.small)        │
-│  ┌────────────────────────────┐  │
-│  │   Nginx (포트 80 / 443)    │  │
-│  │   Reverse Proxy + SSL      │  │
-│  └──────────────┬─────────────┘  │
-│                 ↓                │
-│  ┌──────────────────────────┐    │
-│  │  PM2 (클러스터 모드)      │    │
-│  └──────────┬───────────────┘    │
-│             ↓                    │
-│  ┌──────────────────────────┐    │
-│  │  Node.js + Express       │    │
-│  │  + Socket.IO (:3000)     │    │
-│  └──────────────────────────┘    │
-└──────────────┬───────────────────┘
-               ↓ Private 통신
-┌──────────────────────────────────┐
-│   AWS RDS (MySQL 8.0)            │
-│   EC2 보안 그룹만 인바운드 허용   │
-└──────────────────────────────────┘
+[통과] Nginx -> API -> MySQL 연결
+[통과] 웹 화면
+[통과] 회원가입, 로그인, 한글 저장
+[통과] 채팅 WebSocket 연결
+[통과] 3MB 사진 올리기
+[통과] API와 MySQL 포트는 밖에서 닫혀 있음
+[통과] API가 꺼진 뒤 자동 복구 (1초)
+[통과] 컨테이너를 다시 만들어도 계정과 사진 유지
 ```
 
-### 로컬 버전과의 차이점
+## 프로세스를 늘리지 않은 이유
 
-| 항목 | 로컬 버전 | AWS 버전 (이 레포) |
-| --- | --- | --- |
-| Backend | localhost:3000 | AWS EC2 (Nginx + PM2) |
-| Database | localhost MySQL | AWS RDS (MySQL 8.0) |
-| Frontend | localhost:5173 | Vercel |
-| Android | Retrofit → localhost | Retrofit → EC2 엔드포인트 (URL만 변경) |
-| SSL | 없음 | Let's Encrypt (HTTPS) |
+API 프로세스 수를 바꿔 가며 두 사람이 메시지를 40번 주고받게 했습니다.
 
----
+| 프로세스 | 전달된 메시지 |
+|---|---|
+| 1개 | 40 / 40 |
+| 2개 | 19 / 40 |
 
-## ⚙️ AWS 배포 구성 상세
+채팅방에 누가 있는지는 프로세스마다 따로 기억합니다. 두 사람이 서로 다른 프로세스에 연결되면 메시지가 전달되지 않습니다. 여러 개로 늘리려면 Redis 어댑터로 메시지를 공유해야 합니다.
 
-| 항목 | 내용 |
-| --- | --- |
-| **EC2 인스턴스** | t3.small (2GB RAM) |
-| **RDS** | MySQL 8.0 (단일 AZ) |
-| **Nginx** | 리버스 프록시 (80/443 → Node.js 3000) |
-| **PM2** | 클러스터 모드 (CPU 코어 수만큼 프로세스) |
-| **SSL** | Let's Encrypt + Certbot (HTTPS) |
-| **Frontend** | Vercel 자동 배포 (GitHub 연동) |
+## 실행 방법 (Windows cmd)
 
----
+준비물: Docker Desktop
 
-## 🔧 배포 중 해결한 주요 이슈
-
-| 이슈 | 원인 | 해결 방법 |
-| --- | --- | --- |
-| EC2 메모리 부족 | t2.micro (1GB) 한계 | **t3.small (2GB)로 업그레이드** |
-| RDS 연결 거부 | 보안 그룹 인바운드 미설정 | EC2 보안 그룹 ID 기준 인바운드 허용 추가 |
-| Node.js 프로세스 종료 | 미처리 예외 발생 시 다운 | **PM2 auto-restart + 클러스터 모드** 적용 |
-| CORS 오류 | 배포 도메인 변경 후 설정 누락 | Nginx에서 `Access-Control-Allow-Origin` 헤더 추가 |
-| Socket.IO 연결 끊김 | Nginx WebSocket 프록시 설정 누락 | `Upgrade`, `Connection` 헤더 프록시 설정 추가 |
-
----
-
-## 📄 Nginx 설정 핵심
-
-```nginx
-server {
-    listen 80;
-    server_name your-domain.com;
-
-    location / {
-        proxy_pass http://localhost:3000;
-        proxy_http_version 1.1;
-
-        # WebSocket (Socket.IO) 지원
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-
-        proxy_set_header Host $host;
-        proxy_cache_bypass $http_upgrade;
-    }
-}
 ```
-
----
-
-## 🚀 배포 방법 (EC2 기준)
-
-### 1. EC2 초기 세팅
-
-```bash
-sudo apt update && sudo apt upgrade -y
-sudo apt install -y nodejs npm nginx certbot
-npm install -g pm2
-```
-
-### 2. 레포 클론 및 의존성 설치
-
-```bash
 git clone https://github.com/hyeonu8745/travel-platform-aws.git
-cd travel-platform-aws/backend
-npm install
-cp .env.example .env   # RDS 접속 정보, JWT_SECRET 입력
+cd travel-platform-aws
+copy .env.example .env
+notepad .env
 ```
 
-### 3. PM2로 서버 실행
-
-```bash
-pm2 start app.js --name travel-api -i max   # 클러스터 모드
-pm2 save
-pm2 startup   # EC2 재시작 시 자동 실행
-```
-
-### 4. Nginx 설정 적용
-
-```bash
-sudo cp nginx.conf /etc/nginx/sites-available/travel
-sudo ln -s /etc/nginx/sites-available/travel /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-```
-
-### 5. SSL 인증서 발급
-
-```bash
-sudo certbot --nginx -d your-domain.com
-```
-
----
-
-## 📁 프로젝트 구조
+`.env`에 `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `JWT_SECRET_KEY`를 채우고 실행한 뒤 http://localhost 로 접속합니다.
 
 ```
-travel-platform-aws/
-├── frontend/              # React Web (Vercel 배포)
-│   └── src/
-│       ├── pages/
-│       ├── components/
-│       ├── context/
-│       └── hooks/
-│
-├── backend/               # Node.js API (EC2 배포)
-│   └── src/
-│       ├── controllers/
-│       ├── services/
-│       ├── repositories/
-│       └── config/
-│
-├── travel_db.sql          # 테이블 DDL
-└── travel_db_dump.sql     # 전체 데이터 덤프
-
-※ Android 앱은 travel-platform 레포 그대로 사용.
-   Retrofit base URL만 EC2 엔드포인트로 변경하면 연동 완료.
+docker compose up -d --build
+docker compose ps
+docker compose logs -f backend
 ```
 
----
+멈출 때는 `docker compose down`입니다. 데이터까지 지우려면 `docker compose down -v`를 씁니다.
 
-## 🔐 보안 설정
+## 알려진 한계
 
-- RDS: EC2 보안 그룹 ID만 인바운드 허용 (퍼블릭 접근 차단)
-- `.env` 파일: EC2 내부에만 존재, Git 미포함
-- HTTPS: Let's Encrypt 인증서 90일 자동 갱신
-- JWT Secret: 환경변수로만 관리
+- **HTTPS 없음:** 도메인과 인증서가 필요합니다. 지금 구성은 HTTP만 받습니다.
+- **단일 장애 지점:** 서버, API, DB가 모두 하나씩입니다.
+- **백업 없음:** 볼륨은 컨테이너를 지워도 남지만, 서버 디스크가 고장 나면 사라집니다.
+- **AWS 재배포:** Docker 구성은 GitHub Actions에서 확인했고, EC2에 다시 올려 보지는 않았습니다.
 
----
+## 만든 방식
 
-## 💡 클라우드 배포를 통해 배운 점
-
-- **인스턴스 타입 선정**: 단순히 저렴한 것보다 워크로드에 맞는 스펙 선택의 중요성 (t2.micro → t3.small)
-- **RDS 보안 그룹**: DB를 퍼블릭으로 열지 않고 EC2 내부 통신만 허용하는 네트워크 설계
-- **Nginx 리버스 프록시**: 포트 포워딩, CORS, WebSocket 프록시 헤더 설정
-- **PM2 운영**: 클러스터 모드, 자동 재시작, 로그 관리로 무중단 서비스 운영
-- **Socket.IO + Nginx**: WebSocket 프록시를 위한 `Upgrade`/`Connection` 헤더 설정의 중요성
-- **클라우드 vs 온프레미스**: 이 경험을 바탕으로 졸업 프로젝트에서는 의도적으로 온프레미스 환경을 선택해 자원 최적화를 직접 경험
-
----
-
-> 📧 jihyeonu910@gmail.com · 🔗 [github.com/hyeonu8745](https://github.com/hyeonu8745)
+2025년에는 Gemini로 코드를 작성했고, 문제가 많아 직접 고치면서 EC2에 배포했습니다. 2026년 12월에는 Claude로 코드를 점검해 고치고 Docker 구성과 자동 확인을 추가했습니다.
