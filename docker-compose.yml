@@ -40,6 +40,7 @@ services:
       DB_DATABASE: travel_db
       DB_USERNAME: travel
       DB_PASSWORD: ${DB_PASSWORD}
+      DB_ALLOW_PUBLIC_KEY: "true"  # Docker 내부망에서만 접속
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?.env에 JWT_SECRET_KEY를 넣으세요}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost}
     volumes:
