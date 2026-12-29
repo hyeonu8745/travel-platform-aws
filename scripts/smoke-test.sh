@@ -64,6 +64,30 @@ start=$(date +%s)
 wait_healthy || fail "API가 꺼진 뒤 복구되지 않음"
 ok "API가 꺼진 뒤 자동 복구 ($(( $(date +%s) - start + 1 ))초)"
 
+# --- 장애: MySQL이 꺼지면 스스로 다시 켜지고, API가 다시 연결하는가 ---
+db_started() { docker inspect -f '{{.State.StartedAt}}' "$(docker compose ps -aq db)"; }
+before="$(db_started)"
+start=$(date +%s)
+docker compose exec -T db bash -c 'kill 1' || true
+for _ in $(seq 60); do
+  if [ "$(db_started)" != "$before" ]; then break; fi
+  sleep 1
+done
+[ "$(db_started)" != "$before" ] || fail "MySQL이 다시 켜지지 않음"
+wait_healthy || fail "MySQL이 다시 켜진 뒤 API가 연결하지 못함"
+ok "MySQL이 꺼진 뒤 자동 복구 ($(( $(date +%s) - start ))초)"
+
+# --- 장애: MySQL이 계속 꺼져 있을 때 ---
+docker compose stop db
+[ "$(status "$BASE/")" = 200 ] || fail "MySQL이 꺼지자 웹 화면도 안 나옴"
+code="$(status --max-time 50 "$BASE/health" || true)"
+[ "$code" = 503 ] || fail "MySQL이 꺼졌는데 /health가 503이 아님 (응답 $code)"
+ok "MySQL이 꺼져 있어도 웹 화면은 나오고, /health는 503으로 알림"
+docker compose start db
+wait_healthy || fail "MySQL을 켠 뒤 회복되지 않음"
+[ "$(login)" = 200 ] || fail "MySQL을 켠 뒤 로그인"
+ok "MySQL을 다시 켜면 API 재시작 없이 회복"
+
 # --- 컨테이너를 모두 지우고 다시 만들어도 데이터가 남는가 ---
 docker compose down
 docker compose up -d --wait
