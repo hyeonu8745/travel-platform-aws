@@ -2,6 +2,8 @@
 
 > 여행 계획·채팅 서비스를 2025년에 AWS EC2에 직접 배포한 기록과, 같은 서비스를 명령 하나로 다시 띄우는 Docker Compose 구성입니다.
 
+**포트폴리오 PDF:** [Travel Sphere 포트폴리오 보기](https://drive.google.com/file/d/1aZzBDxMfVpkDcgtCaGSQ6Lq-m5SLxGck/view?usp=sharing) (AWS 배포·문제 해결·Docker 구성·장애 시험, 16장)
+
 ![CI](https://github.com/hyeonu8745/travel-platform-aws/actions/workflows/ci.yml/badge.svg)
 
 프로젝트 소개: [Travel_Sphere](https://github.com/hyeonu8745/Travel_Sphere) · 전체 코드와 Android 앱: [travel-platform](https://github.com/hyeonu8745/travel-platform)
@@ -59,8 +61,21 @@ GitHub Actions가 코드를 올릴 때마다 실행합니다.
 [통과] 3MB 사진 올리기
 [통과] API와 MySQL 포트는 밖에서 닫혀 있음
 [통과] API가 꺼진 뒤 자동 복구 (1초)
+[통과] MySQL이 꺼진 뒤 자동 복구 (4초)
+[통과] MySQL이 꺼져 있어도 웹 화면은 나오고, /health는 503으로 알림
+[통과] MySQL을 다시 켜면 API 재시작 없이 회복
 [통과] 컨테이너를 다시 만들어도 계정과 사진 유지
 ```
+
+### 무엇이 꺼지면 어떻게 되나
+
+| 꺼진 것 | 그동안 | 회복 |
+|---|---|---|
+| API | 화면은 열리고, 로그인·채팅 등은 멈춤 | Docker가 다시 켬. 2초 안에 응답 |
+| MySQL | 화면은 열리고, 로그인·글 등은 오류. API는 꺼지지 않음 | Docker가 다시 켬. 약 4초 뒤 API가 저절로 다시 연결 |
+| Nginx, 서버 자체 | 전체 중단 | 한 대뿐이라 대신할 곳이 없음 |
+
+MySQL과 API는 자동 확인에서 직접 꺼 본 결과이고, Nginx와 서버는 구성을 보고 정리했습니다.
 
 ## 프로세스를 늘리지 않은 이유
 
