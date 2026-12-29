@@ -1,15 +1,13 @@
 // src/constants.js
 
-// 1. 환경 변수에서 서버 주소 가져오기 (없으면 로컬호스트 사용)
-const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3000';
+// API 서버 주소. 비어 있으면 웹과 같은 주소로 요청하고 Vite(개발)나 Nginx(배포)가 넘겨 준다.
+const SERVER_URL = import.meta.env.VITE_SERVER_URL || '';
 
-// 2. 가져온 주소를 조합해서 내보내기
 export const API_BASE_URL = `${SERVER_URL}/api`;
 export const SOCKET_BASE_URL = SERVER_URL;
 export const UPLOAD_BASE_URL = `${SERVER_URL}/uploads`;
-
 export const ANNOUNCEMENT_BOARD_ID = 4;
 
-// 3. 구글 맵 키 가져오기
+// Vite 환경 변수에서 API 키 로드 (없으면 빈 문자열)
 export const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 export const GOOGLE_MAPS_LIBRARIES = ['places'];
